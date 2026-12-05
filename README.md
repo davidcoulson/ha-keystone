@@ -74,3 +74,8 @@ uv venv --python 3.13 .venv && uv pip install --python .venv/bin/python -r requi
 
 `custom_components/keystone/hot_reload.py` is copied unchanged from ha-hot-reload and is tested
 there.
+
+## Credits
+
+The icon is Keystone's own mark, from [seeARMS/keystone](https://github.com/seeARMS/keystone)
+(`docs/images/icon.svg`, Apache License 2.0), rendered to PNG unchanged.
