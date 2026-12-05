@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
@@ -12,6 +12,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.keystone import async_remove_config_entry_device, async_unload_entry
 from custom_components.keystone.const import DOMAIN
 from custom_components.keystone.diagnostics import async_get_config_entry_diagnostics
+from custom_components.keystone.entity import _registry_name
 
 from .conftest import CAM_A, CAM_B, MAC, STATUS, mock_status, status
 
@@ -141,3 +142,41 @@ async def test_reload_code(hass: HomeAssistant, aioclient_mock, entry) -> None:
     assert entry.runtime_data is not old
     assert type(entry.runtime_data) is not type(old)  # new class from freshly imported code
     assert _state(hass, "sensor", f"{MAC}_cameras_paired") == "2"
+
+
+async def test_camera_named_from_other_device(hass: HomeAssistant, aioclient_mock, entry) -> None:
+    other = MockConfigEntry(domain="unifiprotect")
+    other.add_to_hass(hass)
+    devices = dr.async_get(hass)
+    devices.async_get_or_create(
+        config_entry_id=other.entry_id,
+        connections={(dr.CONNECTION_NETWORK_MAC, "8c:90:2d:2c:92:36")},
+        name="Sun Room",
+    )
+    await _setup(hass, aioclient_mock, entry)
+    assert devices.async_get_device(identifiers={(DOMAIN, CAM_B)}).name == "Sun Room"
+    # Keystone's own name wins when it has one
+    assert devices.async_get_device(identifiers={(DOMAIN, CAM_A)}).name == "Great Room"
+
+
+async def test_registry_name_prefers_protect(hass: HomeAssistant) -> None:
+    protect, onvif = MockConfigEntry(domain="unifiprotect"), MockConfigEntry(domain="onvif")
+    protect.add_to_hass(hass)
+    onvif.add_to_hass(hass)
+    conn = {(dr.CONNECTION_NETWORK_MAC, "8c:90:2d:2c:92:36")}
+
+    def dev(entry_id, name, name_by_user=None):
+        return dr.DeviceEntry(
+            config_entries={entry_id}, connections=conn, name=name, name_by_user=name_by_user
+        )
+
+    cases = [
+        ([dev(onvif.entry_id, "C121"), dev(protect.entry_id, "Sun Room")], "Sun Room"),
+        ([dev(protect.entry_id, None), dev("gone", "C121", "Sunny")], "Sunny"),
+        ([dev(onvif.entry_id, None)], None),
+        ([], None),
+    ]
+    for found, expected in cases:
+        registry = MagicMock(devices={d.id: d for d in found})
+        with patch("custom_components.keystone.entity.dr.async_get", return_value=registry):
+            assert _registry_name(hass, CAM_B) == expected

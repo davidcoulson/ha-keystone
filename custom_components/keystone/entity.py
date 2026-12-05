@@ -5,7 +5,8 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 
 from homeassistant.const import CONF_URL
-from homeassistant.core import callback
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, DeviceInfo, format_mac
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -43,6 +44,21 @@ class KeystoneEntity(CoordinatorEntity[KeystoneCoordinator]):
         return super().available and (self.coordinator.data.reachable or not self._requires_server)
 
 
+def _registry_name(hass: HomeAssistant, mac: str) -> str | None:
+    """Name of another integration's device with this MAC, preferring UniFi Protect's."""
+    conn = (CONNECTION_NETWORK_MAC, format_mac(mac))
+    devices = [d for d in dr.async_get(hass).devices.values() if conn in d.connections]
+
+    def _is_protect(device: dr.DeviceEntry) -> bool:
+        entries = (hass.config_entries.async_get_entry(i) for i in device.config_entries)
+        return any(e is not None and e.domain == "unifiprotect" for e in entries)
+
+    for device in sorted(devices, key=_is_protect, reverse=True):
+        if name := device.name_by_user or device.name:
+            return name
+    return None
+
+
 class KeystoneCameraEntity(CoordinatorEntity[KeystoneCoordinator]):
     """An entity about one paired camera, on its own device under the AI Port.
 
@@ -60,7 +76,7 @@ class KeystoneCameraEntity(CoordinatorEntity[KeystoneCoordinator]):
         self._attr_unique_id = f"{mac}_{key}"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, mac)},
-            name=cam.name or f"Camera {format_mac(mac)}",
+            name=cam.name or _registry_name(coordinator.hass, mac) or f"Camera {format_mac(mac)}",
             manufacturer="Keystone",
             model="Camera paired with the AI Port",
             via_device=(DOMAIN, coordinator.config_entry.unique_id),
