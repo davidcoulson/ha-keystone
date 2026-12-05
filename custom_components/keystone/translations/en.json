@@ -1,0 +1,50 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to Keystone",
+        "description": "Enter the address of Keystone's status dashboard, for example http://192.0.2.10:8088 or the URL of a reverse proxy in front of it.",
+        "data": {
+          "url": "Dashboard URL",
+          "verify_ssl": "Verify the TLS certificate"
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "Enter an http:// or https:// URL without a query string.",
+      "cannot_connect": "Could not reach Keystone's status API at this address.",
+      "forbidden": "Keystone refused Home Assistant's address. Add it (or your reverse proxy's address) to web.allowed_clients in Keystone's config.yaml.",
+      "not_keystone": "This address answered, but not with Keystone's status API."
+    },
+    "abort": {
+      "already_configured": "This Keystone is already set up. Its URL has been updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "scan_interval": "Polling interval (seconds)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "reachable": { "name": "Status API reachable" },
+      "protect_connected": { "name": "Connected to Protect" },
+      "camera_relay": { "name": "AI Port relay" },
+      "camera_hw_decode": { "name": "AI Port hardware decode" }
+    },
+    "sensor": {
+      "cameras_paired": { "name": "Cameras paired" },
+      "cameras_relaying": { "name": "Cameras relaying" },
+      "smart_events": { "name": "Smart detections" },
+      "audio_events": { "name": "Audio detections" },
+      "last_error": { "name": "Last error" },
+      "camera_smart_events": { "name": "AI Port smart detections" },
+      "camera_audio_events": { "name": "AI Port audio detections" },
+      "camera_frames_analyzed": { "name": "AI Port frames analyzed" }
+    }
+  }
+}
