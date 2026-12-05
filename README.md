@@ -35,7 +35,8 @@ reverse proxy's address. Otherwise setup fails with "Keystone refused Home Assis
 | AI Port smart detections / audio detections | Totals for this camera. |
 | AI Port frames analyzed, AI Port hardware decode | Diagnostic, disabled by default. |
 
-New cameras appear by themselves. Once a camera is unpaired its entities go unavailable, and
+Camera devices take their name from Keystone, or else from another device with the same MAC
+(UniFi Protect's first), or else the MAC. New cameras appear by themselves. Once a camera is unpaired its entities go unavailable, and
 you can delete its device from the device page.
 
 The polling interval (60 s by default) is in the integration's options.
